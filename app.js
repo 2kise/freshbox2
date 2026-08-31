@@ -72,7 +72,8 @@ function openReceiptDialog(){
 function closeReceiptDialog(){receiptDialog.close()}
 function resetReceiptDialog(){
   receiptRows=[]; receiptImageData=""; ocrRawText="";
-  $("receiptImageInput").value="";
+  $("receiptCameraInput").value="";
+  $("receiptGalleryInput").value="";
   $("receiptPreviewWrap").classList.add("hidden");
   $("receiptPreview").removeAttribute("src");
   $("receiptPurchaseDate").value=todayISO();
@@ -566,22 +567,34 @@ $("ingredientList").addEventListener("click",e=>{
 $("clearHistoryBtn").addEventListener("click",()=>{if(history.length&&confirm("처리 기록을 모두 삭제할까요?")){history=[];save();renderHistory();showToast("기록을 삭제했습니다.")}});
 $("clearReceiptsBtn").addEventListener("click",()=>{if(receipts.length&&confirm("구매 내역만 삭제할까요? 식재료 목록은 유지됩니다.")){receipts=[];save();render();showToast("구매 내역을 삭제했습니다.")}});
 
-$("receiptImageInput").addEventListener("change",async e=>{
-  const file=e.target.files?.[0];
+async function handleReceiptImageSelection(input){
+  const file=input.files?.[0];
   if(!file){
-    setOcrState("idle","영수증 사진을 선택해주세요.","상품명과 가격이 보이도록 선명하게 촬영해주세요.");
+    setOcrState("idle","영수증 사진을 선택해주세요.","새로 촬영하거나 앨범에서 기존 영수증 사진을 선택해주세요.");
     return;
   }
+
   try{
+    setOcrState("running","사진을 준비하는 중...","OCR에 적합하도록 이미지를 처리하고 있습니다.");
     receiptImageData=await prepareImageForOcr(file);
     $("receiptPreview").src=receiptImageData;
     $("receiptPreviewWrap").classList.remove("hidden");
     setOcrState("ready","사진 준비 완료","'영수증 인식 시작'을 누르면 상품명과 가격을 자동으로 읽습니다.");
+
+    // 같은 파일을 다시 선택할 수 있도록 반대쪽 입력은 초기화
+    if(input.id==="receiptCameraInput"){
+      $("receiptGalleryInput").value="";
+    }else{
+      $("receiptCameraInput").value="";
+    }
   }catch(err){
     console.error(err);
     setOcrState("error","이미지를 불러오지 못했습니다.","다른 사진을 선택해서 다시 시도해주세요.");
   }
-});
+}
+
+$("receiptCameraInput").addEventListener("change",e=>handleReceiptImageSelection(e.target));
+$("receiptGalleryInput").addEventListener("change",e=>handleReceiptImageSelection(e.target));
 $("runOcrBtn").addEventListener("click",runOcr);
 $("manualReceiptBtn").addEventListener("click",manualReceipt);
 $("backReceiptStepBtn").addEventListener("click",()=>showReceiptStep(1));

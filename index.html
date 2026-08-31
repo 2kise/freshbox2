@@ -230,12 +230,31 @@
       </div>
 
       <section id="receiptStep1" class="receipt-step-panel">
-        <label class="upload-box" for="receiptImageInput">
-          <input id="receiptImageInput" type="file" accept="image/*" capture="environment" hidden />
+        <div class="upload-box">
           <div class="upload-icon">▤</div>
-          <strong>영수증 사진 촬영 또는 업로드</strong>
-          <span>상품명과 가격이 선명하게 보이도록 촬영해주세요.</span>
-        </label>
+          <strong>영수증 사진 등록</strong>
+          <span>새로 촬영하거나, 이미 찍어둔 사진을 앨범에서 선택할 수 있습니다.</span>
+
+          <div class="receipt-source-buttons">
+            <label class="source-btn camera-source" for="receiptCameraInput">
+              <input id="receiptCameraInput" type="file" accept="image/*" capture="environment" hidden />
+              <span class="source-icon">◉</span>
+              <span>
+                <b>사진 촬영</b>
+                <small>카메라로 바로 촬영</small>
+              </span>
+            </label>
+
+            <label class="source-btn gallery-source" for="receiptGalleryInput">
+              <input id="receiptGalleryInput" type="file" accept="image/*" hidden />
+              <span class="source-icon">▧</span>
+              <span>
+                <b>앨범에서 선택</b>
+                <small>기존 영수증 사진 업로드</small>
+              </span>
+            </label>
+          </div>
+        </div>
 
         <div id="receiptPreviewWrap" class="receipt-preview-wrap hidden">
           <img id="receiptPreview" alt="영수증 미리보기" />
