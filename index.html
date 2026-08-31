@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#27364b" />
+  <meta name="description" content="영수증 OCR 기반 식재료·식비·소비기한 관리 웹서비스" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <title>FreshBox - 식재료 관리</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- 영수증 OCR: 인터넷 연결 시 Tesseract.js 사용 -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-area">
+      <div class="brand-icon" aria-hidden="true">▦</div>
+      <div>
+        <h1>FreshBox</h1>
+        <p>냉장고 속 식재료와 장보기 내역을 간편하게 관리하세요.</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="openReceiptBtn" class="secondary-btn">영수증 등록</button>
+      <button id="openAddBtn" class="primary-btn desktop-add">+ 식재료 등록</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="summary-grid" aria-label="식재료 요약">
+      <button class="summary-card filter-summary" data-filter="all">
+        <span>전체</span><strong id="countAll">0</strong>
+      </button>
+      <button class="summary-card filter-summary" data-filter="fridge">
+        <span>냉장</span><strong id="countFridge">0</strong>
+      </button>
+      <button class="summary-card filter-summary" data-filter="freezer">
+        <span>냉동</span><strong id="countFreezer">0</strong>
+      </button>
+      <button class="summary-card filter-summary" data-filter="room">
+        <span>실온</span><strong id="countRoom">0</strong>
+      </button>
+      <button class="summary-card warning filter-summary" data-filter="soon">
+        <span>임박</span><strong id="countSoon">0</strong>
+      </button>
+      <button class="summary-card danger filter-summary" data-filter="expired">
+        <span>만료</span><strong id="countExpired">0</strong>
+      </button>
+    </section>
+
+    <section class="quick-row">
+      <article class="quick-card receipt-quick">
+        <div>
+          <span class="quick-label">이번 달 식비</span>
+          <strong id="monthSpend">0원</strong>
+          <p>영수증으로 등록된 구매금액 기준</p>
+        </div>
+        <button id="quickReceiptBtn" class="mini-btn">영수증 촬영</button>
+      </article>
+      <article class="quick-card">
+        <div>
+          <span class="quick-label">최근 구매</span>
+          <strong id="latestStore">기록 없음</strong>
+          <p id="latestPurchaseMeta">영수증을 등록해보세요.</p>
+        </div>
+        <button id="goReceiptsBtn" class="mini-btn">구매내역 보기</button>
+      </article>
+    </section>
+
+    <section id="ingredientSection">
+      <div class="section-head mobile-section-title">
+        <div>
+          <h2>식재료 목록</h2>
+          <p id="mobileFilterLabel">전체 식재료</p>
+        </div>
+        <button id="mobileSearchToggle" class="icon-action" aria-label="검색 열기">⌕</button>
+      </div>
+
+      <div class="toolbar" id="toolbar">
+        <div class="tabs" id="filterTabs">
+          <button class="tab active" data-filter="all">전체</button>
+          <button class="tab" data-filter="fridge">냉장</button>
+          <button class="tab" data-filter="freezer">냉동</button>
+          <button class="tab" data-filter="room">실온</button>
+          <button class="tab" data-filter="soon">소비 임박</button>
+          <button class="tab" data-filter="expired">만료</button>
+        </div>
+
+        <div class="toolbar-actions" id="toolbarActions">
+          <div class="search-wrap">
+            <span aria-hidden="true">⌕</span>
+            <input id="searchInput" type="search" placeholder="식재료 이름 검색" autocomplete="off" />
+          </div>
+          <select id="sortSelect" aria-label="정렬 기준">
+            <option value="expiryAsc">소비기한 임박순</option>
+            <option value="expiryDesc">소비기한 여유순</option>
+            <option value="nameAsc">이름순</option>
+            <option value="createdDesc">최근 등록순</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="ingredientList" class="ingredient-grid"></div>
+      <div id="emptyState" class="empty-state hidden">
+        <div class="empty-icon">🧺</div>
+        <h3>등록된 식재료가 없습니다.</h3>
+        <p>식재료를 직접 등록하거나 영수증으로 한 번에 추가해보세요.</p>
+        <div class="empty-actions">
+          <button class="primary-btn" id="emptyAddBtn">직접 등록</button>
+          <button class="secondary-btn" id="emptyReceiptBtn">영수증 등록</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="receipt-history-section" id="receiptHistorySection">
+      <div class="history-header">
+        <div>
+          <h2>구매 내역</h2>
+          <p>영수증에서 등록한 상품과 구매금액입니다.</p>
+        </div>
+        <button id="clearReceiptsBtn" class="text-btn">전체 삭제</button>
+      </div>
+      <div id="receiptHistoryList" class="receipt-history-list"></div>
+    </section>
+
+    <section class="history-section" id="historySection">
+      <div class="history-header">
+        <div>
+          <h2>처리 기록</h2>
+          <p>먹거나 버린 식재료 기록입니다.</p>
+        </div>
+        <button id="clearHistoryBtn" class="text-btn">전체 삭제</button>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </section>
+  </main>
+
+  <button id="mobileAddBtn" class="fab" aria-label="식재료 등록">＋</button>
+
+  <nav class="mobile-bottom-nav" aria-label="모바일 메뉴">
+    <button class="bottom-nav-item active" data-mobile-nav="items">
+      <span class="nav-icon">▦</span><span>식재료</span>
+    </button>
+    <button class="bottom-nav-item" data-mobile-nav="receipt">
+      <span class="nav-icon">▤</span><span>영수증</span>
+    </button>
+    <button class="bottom-nav-item" data-mobile-nav="soon">
+      <span class="nav-icon">⏱</span><span>임박</span>
+    </button>
+    <button class="bottom-nav-item" data-mobile-nav="history">
+      <span class="nav-icon">✓</span><span>기록</span>
+    </button>
+  </nav>
+
+  <!-- 직접 식재료 등록 -->
+  <dialog id="ingredientDialog">
+    <form id="ingredientForm" method="dialog">
+      <div class="dialog-handle" aria-hidden="true"></div>
+      <div class="dialog-header">
+        <div>
+          <h2 id="dialogTitle">식재료 등록</h2>
+          <p>필요한 정보만 간단히 입력하세요.</p>
+        </div>
+        <button type="button" id="closeDialogBtn" class="icon-btn" aria-label="닫기">×</button>
+      </div>
+
+      <input type="hidden" id="ingredientId" />
+
+      <label>식재료명
+        <input id="nameInput" required maxlength="30" placeholder="예: 우유" autocomplete="off" />
+      </label>
+
+      <div class="form-row">
+        <label>보관 위치
+          <select id="storageInput" required>
+            <option value="fridge">냉장</option>
+            <option value="freezer">냉동</option>
+            <option value="room">실온</option>
+          </select>
+        </label>
+        <label>수량
+          <input id="quantityInput" type="number" min="1" value="1" required inputmode="numeric" />
+        </label>
+      </div>
+
+      <div class="form-row">
+        <label>구매일
+          <input id="purchaseDateInput" type="date" required />
+        </label>
+        <label>소비기한
+          <input id="expiryDateInput" type="date" required />
+        </label>
+      </div>
+
+      <label>카테고리
+        <select id="categoryInput">
+          <option>채소</option><option>과일</option><option>육류</option><option>수산물</option>
+          <option>유제품</option><option>계란</option><option>가공식품</option><option>음료</option><option>기타</option>
+        </select>
+      </label>
+
+      <label>메모
+        <textarea id="memoInput" rows="3" maxlength="100" placeholder="예: 개봉 후 빠르게 섭취"></textarea>
+      </label>
+
+      <div class="dialog-actions">
+        <button type="button" id="cancelBtn" class="secondary-btn">취소</button>
+        <button type="submit" class="primary-btn">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 영수증 OCR -->
+  <dialog id="receiptDialog" class="receipt-dialog">
+    <div class="receipt-modal">
+      <div class="dialog-handle" aria-hidden="true"></div>
+      <div class="dialog-header receipt-header">
+        <div>
+          <h2>영수증으로 등록</h2>
+          <p>사진에서 상품명과 가격을 읽고, 소비기한만 직접 입력하세요.</p>
+        </div>
+        <button type="button" id="closeReceiptBtn" class="icon-btn" aria-label="닫기">×</button>
+      </div>
+
+      <div class="receipt-stepper">
+        <span class="step active" data-step="1">1. 사진</span>
+        <span class="step" data-step="2">2. 확인</span>
+        <span class="step" data-step="3">3. 등록</span>
+      </div>
+
+      <section id="receiptStep1" class="receipt-step-panel">
+        <label class="upload-box" for="receiptImageInput">
+          <input id="receiptImageInput" type="file" accept="image/*" capture="environment" hidden />
+          <div class="upload-icon">▤</div>
+          <strong>영수증 사진 촬영 또는 업로드</strong>
+          <span>상품명과 가격이 선명하게 보이도록 촬영해주세요.</span>
+        </label>
+
+        <div id="receiptPreviewWrap" class="receipt-preview-wrap hidden">
+          <img id="receiptPreview" alt="영수증 미리보기" />
+        </div>
+
+        <div id="ocrStateBox" class="ocr-state-box">
+          <span class="ocr-state-dot"></span>
+          <div>
+            <strong id="ocrStateTitle">영수증 사진을 선택해주세요.</strong>
+            <p id="ocrStateMessage">사진을 선택한 뒤 아래의 '영수증 인식' 버튼을 누르면 상품명과 가격을 자동으로 읽습니다.</p>
+          </div>
+        </div>
+
+        <div class="receipt-meta-form">
+          <label>구매일
+            <input id="receiptPurchaseDate" type="date" />
+          </label>
+          <label>매장명
+            <input id="receiptStoreName" placeholder="예: 이마트 (선택)" />
+          </label>
+        </div>
+
+        <div class="ocr-progress hidden" id="ocrProgress">
+          <div class="progress-track"><div id="ocrProgressBar"></div></div>
+          <p id="ocrProgressText">영수증을 읽는 중...</p>
+        </div>
+
+        <div id="localOcrNotice" class="local-ocr-notice hidden">
+          현재 로컬 파일로 실행 중입니다. OCR이 실패하면 GitHub Pages로 배포한 주소에서 다시 실행해주세요.
+        </div>
+
+        <div class="receipt-footer">
+          <button id="manualReceiptBtn" type="button" class="secondary-btn">직접 입력</button>
+          <button id="runOcrBtn" type="button" class="primary-btn">영수증 인식 시작</button>
+        </div>
+      </section>
+
+      <section id="receiptStep2" class="receipt-step-panel hidden">
+        <div class="receipt-help">
+          <strong>인식 결과를 확인해주세요.</strong>
+          <span>상품명·가격이 틀리면 수정하고, 소비기한과 보관 위치를 입력하세요.</span>
+        </div>
+
+        <div id="ocrRawToggleWrap" class="raw-toggle-wrap">
+          <button id="toggleRawTextBtn" type="button" class="text-btn">OCR 원문 보기</button>
+          <pre id="ocrRawText" class="ocr-raw hidden"></pre>
+        </div>
+
+        <div class="receipt-items-head">
+          <span>상품 목록</span>
+          <button id="addReceiptRowBtn" type="button" class="mini-btn">+ 항목 추가</button>
+        </div>
+        <div id="receiptItemsEditor" class="receipt-items-editor"></div>
+
+        <div class="receipt-total">
+          <span>등록 금액 합계</span>
+          <strong id="receiptTotalPrice">0원</strong>
+        </div>
+
+        <div class="receipt-footer">
+          <button id="backReceiptStepBtn" type="button" class="secondary-btn">이전</button>
+          <button id="saveReceiptItemsBtn" type="button" class="primary-btn">식재료로 등록</button>
+        </div>
+      </section>
+
+      <section id="receiptStep3" class="receipt-step-panel hidden">
+        <div class="success-panel">
+          <div class="success-icon">✓</div>
+          <h3>등록이 완료되었습니다.</h3>
+          <p id="receiptSuccessText">상품이 식재료 목록과 구매내역에 추가되었습니다.</p>
+          <button id="finishReceiptBtn" type="button" class="primary-btn">완료</button>
+        </div>
+      </section>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

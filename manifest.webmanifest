@@ -1,0 +1,17 @@
+{
+  "name": "FreshBox 식재료 관리",
+  "short_name": "FreshBox",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f7f8fb",
+  "theme_color": "#27364b",
+  "description": "영수증 OCR 기반 식재료·식비·소비기한 관리 웹서비스",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
